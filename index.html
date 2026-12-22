@@ -38,6 +38,16 @@
       --line-hover: #c9c6bf;
       --shadow: rgba(28, 28, 26, .06);
       --grain: .04;
+      /* 계절 장식. 미색 바닥에 흰 눈은 보이지 않아 라이트에서는 옅은 회청색으로 내린다.
+         나머지도 라이트는 조금 진하게, 다크는 톤을 낮춰 잡는다 */
+      --snow: #a9b6c4;
+      --petal: #f6cdd5;
+      --petal-deep: #e79fb0;
+      --firefly: #ecb43c;
+      --glow: .7;
+      --leaf-a: #dcab3c;
+      --leaf-b: #c0673f;
+      --leaf-c: #9a6a45;
       --radius: 14px;
 
       /* 스크롤바나 기본 폼 요소도 같이 따라오게 한다 */
@@ -59,6 +69,14 @@
         --line-hover: #46443e;
         --shadow: rgba(0, 0, 0, .4);
         --grain: .03;
+        --snow: #e6e3dc;
+        --petal: #d9a9b3;
+        --petal-deep: #b57685;
+        --firefly: #f0d878;
+        --glow: .95;
+        --leaf-a: #b98d33;
+        --leaf-b: #a35636;
+        --leaf-c: #7d573a;
       }
     }
 
@@ -77,6 +95,200 @@
     }
 
     .wrap { position: relative; z-index: 1; }
+
+    /* 계절 장식. 봄 꽃잎, 여름 반딧불, 가을 낙엽, 겨울 눈.
+       글자와 카드 뒤로 지나간다. 계속 움직이면 배터리를 쓰므로 28초 뒤에 그친다.
+       어느 계절인지와 조각마다의 위치·속도는 아래쪽 스크립트가 정한다 */
+    .season {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      pointer-events: none;
+      animation: season-life 28s linear both;
+    }
+
+    @keyframes season-life {
+      0%, 100% { opacity: 0; }
+      8%, 78%  { opacity: 1; }
+    }
+
+    .season span { position: absolute; }
+    .season i    { display: block; }
+
+    /* 봄과 가을 — span 이 떨어지고, 안쪽 i 가 돌거나 흔들린다.
+       모양은 SVG 를 마스크로 써서 오려낸다. 그래야 색을 변수로 줄 수 있다 */
+    [data-season="spring"] span,
+    [data-season="autumn"] span {
+      top: 0;
+      left: calc(var(--x) * 1% - var(--drift) / 2);
+      animation: season-fall var(--t) linear var(--delay) infinite;
+    }
+
+    @keyframes season-fall {
+      from { transform: translate3d(0, -60px, 0); }
+      to   { transform: translate3d(var(--drift), calc(100vh + 60px), 0); }
+    }
+
+    [data-season="spring"] i,
+    [data-season="autumn"] i {
+      width: var(--size);
+      height: var(--size);
+      -webkit-mask: var(--shape) center / contain no-repeat;
+      mask: var(--shape) center / contain no-repeat;
+    }
+
+    /* 꽃잎은 가벼워서 옆으로 밀리며 돈다 */
+    [data-season="spring"] span {
+      --drift: calc(60px + var(--k) * 100px);
+      --t: calc(17s - var(--k) * 6s);
+    }
+
+    [data-season="spring"] i {
+      --size: calc(11px + var(--k) * 8px);
+      --shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 23C4 18 2 8 8.5 1.5L12 5.2 15.5 1.5C22 8 20 18 12 23Z'/%3E%3C/svg%3E");
+      background: linear-gradient(var(--petal), var(--petal-deep));
+      animation: petal-turn calc(var(--t) / 2) linear var(--delay) infinite;
+    }
+
+    /* 완전히 뒤집으면 옆으로 선 순간 실처럼 보인다. 65도까지만 눕혔다 돌아온다 */
+    @keyframes petal-turn {
+      from { transform: rotate(var(--r)) rotateX(0deg); }
+      50%  { transform: rotate(calc(var(--r) + 180deg)) rotateX(65deg); }
+      to   { transform: rotate(calc(var(--r) + 360deg)) rotateX(0deg); }
+    }
+
+    /* 낙엽은 좌우로 크게 미끄러지고, 끝에 닿을 때마다 기운다 */
+    [data-season="autumn"] span {
+      --drift: 30px;
+      --t: calc(18s - var(--k) * 5s);
+    }
+
+    [data-season="autumn"] i {
+      --size: calc(16px + var(--k) * 9px);
+      --shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M12 1C18 6 19 14 12.6 19.5V23h-1.2V19.5C5 14 6 6 12 1ZM11.7 6h.6v11h-.6z'/%3E%3C/svg%3E");
+      opacity: .8;
+      background: var(--leaf-b);
+      animation: leaf-swing calc(var(--t) / 6) ease-in-out var(--delay) infinite alternate;
+    }
+
+    [data-season="autumn"] span:nth-child(4n) i { background: var(--leaf-c); }
+
+    /* 두 장에 한 장은 은행잎 */
+    [data-season="autumn"] span:nth-child(odd) i {
+      --shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 14.5C9 13 4 13.5 1 10 2 5 6 2 11 2.5L12 8 13 2.5C18 2 22 5 23 10 20 13.5 15 13 12 14.5Z'/%3E%3Cpath d='M11.4 13h1.2L13.4 23h-1.2z'/%3E%3C/svg%3E");
+      background: var(--leaf-a);
+    }
+
+    @keyframes leaf-swing {
+      from { transform: translateX(-26px) rotate(calc(var(--r) - 50deg)); }
+      to   { transform: translateX(26px) rotate(calc(var(--r) + 50deg)); }
+    }
+
+    /* 여름 — 떨어지지 않고 제자리 근처를 떠다니며 깜빡인다 */
+    [data-season="summer"] span {
+      left: calc(var(--x) * 1%);
+      top: calc(var(--y) * 1%);
+      animation: firefly-wander calc(9s + var(--k) * 5s) ease-in-out var(--delay) infinite alternate;
+    }
+
+    [data-season="summer"] i {
+      width: calc(16px + var(--k) * 12px);
+      aspect-ratio: 1;
+      background: radial-gradient(closest-side, var(--firefly) 10%, transparent);
+      animation: firefly-blink calc(3s + var(--k) * 2s) ease-in-out var(--delay) infinite alternate;
+    }
+
+    @keyframes firefly-wander {
+      0%   { transform: translate(0, 0); }
+      30%  { transform: translate(34px, -26px); }
+      65%  { transform: translate(-18px, -58px); }
+      100% { transform: translate(26px, -90px); }
+    }
+
+    @keyframes firefly-blink {
+      0%, 25% { opacity: .08; }
+      100%    { opacity: var(--glow); }
+    }
+
+    /* 겨울 — 눈은 수가 많아 한 송이씩 두지 않고 무늬 세 겹으로 깐다 */
+
+    /* 점을 찍은 타일을 깔고 정확히 한 타일 높이만큼 내린다. 그래야 이음매가 없다.
+       먼 눈은 작고 느리게, 가까운 눈은 크고 흐리고 빠르게 — 이 차이가 깊이를 만든다.
+       한 겹 안에서 높이는 모두 같아야 하지만 폭은 상관없다. 점마다 반복 폭을 다르게 줘서
+       넓은 화면에서도 격자로 보이지 않게 한다.
+       좌우로 흔들려도 가장자리가 비지 않게 양옆을 32px 씩 넘겨둔다 */
+    [data-season="winter"] span {
+      position: absolute;
+      inset: calc(var(--h) * -1) -32px 0;
+      animation:
+        snow-fall var(--t) linear infinite,
+        snow-sway var(--sway-t) ease-in-out infinite alternate;
+    }
+
+    @keyframes snow-fall {
+      to { transform: translate3d(0, var(--h), 0); }
+    }
+
+    /* 낙하가 transform 을 쓰므로 흔들림은 translate 속성으로 따로 준다 */
+    @keyframes snow-sway {
+      from { translate: calc(var(--sway) * -1) 0; }
+      to   { translate: var(--sway) 0; }
+    }
+
+    [data-season="winter"] span:nth-child(1) {
+      --h: 480px; --t: 22s; --sway: 6px; --sway-t: 5s;
+      --dot: var(--snow) .7px, transparent 2.2px;
+      opacity: .7;
+      background-image:
+        radial-gradient(circle at 31px 22px, var(--dot)),
+        radial-gradient(circle at 154px 67px, var(--dot)),
+        radial-gradient(circle at 88px 101px, var(--dot)),
+        radial-gradient(circle at 240px 148px, var(--dot)),
+        radial-gradient(circle at 17px 183px, var(--dot)),
+        radial-gradient(circle at 199px 229px, var(--dot)),
+        radial-gradient(circle at 122px 262px, var(--dot)),
+        radial-gradient(circle at 301px 309px, var(--dot)),
+        radial-gradient(circle at 60px 347px, var(--dot)),
+        radial-gradient(circle at 173px 391px, var(--dot)),
+        radial-gradient(circle at 266px 424px, var(--dot)),
+        radial-gradient(circle at 109px 461px, var(--dot));
+      background-size:
+        197px var(--h), 283px var(--h), 331px var(--h), 257px var(--h),
+        373px var(--h), 229px var(--h), 307px var(--h), 349px var(--h),
+        211px var(--h), 397px var(--h), 293px var(--h), 241px var(--h);
+    }
+
+    [data-season="winter"] span:nth-child(2) {
+      --h: 560px; --t: 16s; --sway: 12px; --sway-t: 4.2s;
+      --dot: var(--snow) 1.2px, transparent 3.8px;
+      opacity: .75;
+      background-image:
+        radial-gradient(circle at 72px 41px, var(--dot)),
+        radial-gradient(circle at 288px 126px, var(--dot)),
+        radial-gradient(circle at 163px 203px, var(--dot)),
+        radial-gradient(circle at 39px 287px, var(--dot)),
+        radial-gradient(circle at 351px 352px, var(--dot)),
+        radial-gradient(circle at 214px 438px, var(--dot)),
+        radial-gradient(circle at 118px 519px, var(--dot));
+      background-size:
+        311px var(--h), 433px var(--h), 367px var(--h), 479px var(--h),
+        389px var(--h), 281px var(--h), 421px var(--h);
+    }
+
+    [data-season="winter"] span:nth-child(3) {
+      --h: 680px; --t: 12.5s; --sway: 20px; --sway-t: 3.6s;
+      --dot: var(--snow) 1.6px, transparent 6.5px;
+      opacity: .7;
+      background-image:
+        radial-gradient(circle at 131px 58px, var(--dot)),
+        radial-gradient(circle at 372px 197px, var(--dot)),
+        radial-gradient(circle at 57px 331px, var(--dot)),
+        radial-gradient(circle at 298px 472px, var(--dot)),
+        radial-gradient(circle at 206px 611px, var(--dot));
+      background-size:
+        523px var(--h), 617px var(--h), 449px var(--h), 571px var(--h), 401px var(--h);
+    }
 
     /* 진입 애니메이션. 요소가 순서대로 떠오르며 나타난다.
        backwards 로 시작 전 상태를 미리 적용해 깜빡임을 막는다 */
@@ -112,6 +324,7 @@
     @media (prefers-reduced-motion: reduce) {
       .name span, .role, .works li, .card, footer { animation: none; }
       .card, .card__icon, .card__arrow, footer a::after { transition: none; }
+      .season { display: none; }
     }
 
     body {
@@ -312,6 +525,36 @@
   </style>
 </head>
 <body>
+  <div class="season" aria-hidden="true" hidden></div>
+  <script>
+    // CSS 는 날짜를 모른다. 계절을 정하고 조각을 뿌리는 것만 여기서 한다.
+    // ?season=spring|summer|autumn|winter 를 붙이면 그 계절로 미리 볼 수 있다
+    {
+      const box = document.querySelector('.season');
+      const seasons = ['winter', 'spring', 'summer', 'autumn'];
+      const month = new Date().getMonth() + 1;
+      const asked = new URLSearchParams(location.search).get('season');
+      const season = seasons.includes(asked) ? asked : seasons[Math.floor(month % 12 / 3)];
+
+      // 눈은 무늬 세 겹이면 된다. 나머지는 화면이 넓을수록 조금 늘린다
+      const count = season === 'winter' ? 3 : Math.min(24, Math.round(9 + innerWidth / 120));
+      for (let i = 0; i < count; i++) {
+        const piece = document.createElement('span');
+        piece.append(document.createElement('i'));
+        piece.style.setProperty('--x', (i + Math.random()) / count * 100); // 가로로 고르게
+        piece.style.setProperty('--y', 8 + Math.random() * 88);
+        piece.style.setProperty('--k', Math.random());                     // 크기와 속도
+        piece.style.setProperty('--r', Math.random() * 360 + 'deg');
+        piece.style.setProperty('--delay', Math.random() * -18 + 's');     // 처음부터 흩어져 있게
+        box.append(piece);
+      }
+
+      box.dataset.season = season;
+      box.hidden = false;
+      box.addEventListener('animationend', () => box.remove()); // 그치면 요소째 치운다
+    }
+  </script>
+
   <main class="wrap">
 
     <!-- 글자마다 따로 등장시키려고 쪼갰다. aria-label 이 없으면
