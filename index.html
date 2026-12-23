@@ -97,7 +97,7 @@
     .wrap { position: relative; z-index: 1; }
 
     /* 계절 장식. 봄 꽃잎, 여름 반딧불, 가을 낙엽, 겨울 눈.
-       글자와 카드 뒤로 지나간다. 계속 움직이면 배터리를 쓰므로 28초 뒤에 그친다.
+       글자와 카드 뒤로 지나간다. 배터리를 아끼려고 28초 뒤에 그치되, 눈만은 계속 내린다.
        어느 계절인지와 조각마다의 위치·속도는 아래쪽 스크립트가 정한다 */
     .season {
       position: fixed;
@@ -211,7 +211,13 @@
       100%    { opacity: var(--glow); }
     }
 
-    /* 겨울 — 눈은 수가 많아 한 송이씩 두지 않고 무늬 세 겹으로 깐다 */
+    /* 겨울 — 눈은 수가 많아 한 송이씩 두지 않고 무늬 세 겹으로 깐다.
+       세 겹뿐이라 가벼워서 그치지 않는다. 나타나기만 하고 사라지지 않는다 */
+    [data-season="winter"] { animation: season-appear 2.2s linear backwards; }
+
+    @keyframes season-appear {
+      from { opacity: 0; }
+    }
 
     /* 점을 찍은 타일을 깔고 정확히 한 타일 높이만큼 내린다. 그래야 이음매가 없다.
        먼 눈은 작고 느리게, 가까운 눈은 크고 흐리고 빠르게 — 이 차이가 깊이를 만든다.
@@ -551,7 +557,10 @@
 
       box.dataset.season = season;
       box.hidden = false;
-      box.addEventListener('animationend', () => box.remove()); // 그치면 요소째 치운다
+      // 그치면 요소째 치운다. 겨울은 season-life 를 쓰지 않으므로 계속 남는다
+      box.addEventListener('animationend', e => {
+        if (e.animationName === 'season-life') box.remove();
+      });
     }
   </script>
 
